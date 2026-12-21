@@ -43,7 +43,7 @@
           - lynis_checkout.stat.exists
           - lynis_checkout.stat.isdir
           - lynis_binary.stat.exists
-          - lynis_binary.stat.isexec
+          - lynis_binary.stat.executable
           - lynis_symlink.stat.exists
           - lynis_symlink.stat.islnk
         fail_msg: "lynis is not installed at /usr/local/lynis (binary or /usr/bin/lynis symlink missing)"
