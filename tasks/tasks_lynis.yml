@@ -1,32 +1,35 @@
 ---
+- name: SCAN HOSTS | Populate root known_hosts for git hosts
+  ansible.builtin.include_tasks: __scan_root_hosts.yml
+  vars:
+    ssh_known_hosts: "{{ lynis_ssh_known_hosts }}"
 
-  - include: __scan_root_hosts.yml ssh_known_hosts="{{ lynis_ssh_known_hosts }}"
+- name: Lynis | Clone repo
+  ansible.builtin.git:
+    accept_hostkey: false
+    update: true
+    dest: "/usr/local/lynis"
+    repo: "https://github.com/CISOfy/lynis.git"
+    version: "{{ lynis_version | default('2.7.5') }}"
+  become: true
+  tags:
+    - lynus
 
-  - name: Lynis | Clone repo
-    git:
-      accept_hostkey: false
-      update: yes
-      dest: "/usr/local/lynis"
-      repo: "https://github.com/CISOfy/lynis.git"
-      version: "{{ lynis_version | default('2.7.5') }}"
-    become: true
-    tags:
-      - lynus
+- name: Lynis | Reset rights
+  ansible.builtin.file:
+    path: "/usr/local/lynis"
+    owner: "{{ lynis_user }}"
+    group: "root"
+    recurse: true
+  become: true
+  tags:
+    - lynus
 
-  - name: Lynis | Reset rights
-    file: path="/usr/local/lynis" owner="{{ lynis_user }}" group="root" recurse=true
-    become: true
-    tags:
-      - lynus
-
-  - name: Lynis | Reset rights
-    file: path="/usr/local/lynis" owner="{{ lynis_user }}" group="root" recurse=true
-    become: true
-    tags:
-      - lynus
-
-  - name: Lynis | symlink tool
-    file: src=/usr/local/lynis/lynis dest=/usr/bin/lynis state=link
-    become: true
-    tags:
-      - lynus
+- name: Lynis | symlink tool
+  ansible.builtin.file:
+    src: /usr/local/lynis/lynis
+    dest: /usr/bin/lynis
+    state: link
+  become: true
+  tags:
+    - lynus

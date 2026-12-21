@@ -1,0 +1,3 @@
+---
+# Legacy playbook_vars.yml was empty; nothing role-specific to pin here.
+dummy: true
