@@ -1,0 +1,68 @@
+---
+# Verify playbook for sa-secure-audit-lynis (docker scenario).
+# Same shape as molecule/default/verify.yml minus systemd-dependent
+# assertions — this role manages no service, so nothing is dropped.
+- name: Verify role under test (docker)
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Verify | Gather package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert git package present
+      ansible.builtin.assert:
+        that:
+          - "'git' in ansible_facts.packages"
+        fail_msg: "git package is not installed"
+        success_msg: "git package is installed"
+
+    - name: Verify | Stat lynis checkout
+      ansible.builtin.stat:
+        path: /usr/local/lynis
+      register: lynis_checkout
+
+    - name: Verify | Stat lynis binary
+      ansible.builtin.stat:
+        path: /usr/local/lynis/lynis
+      register: lynis_binary
+
+    - name: Verify | Stat lynis symlink
+      ansible.builtin.stat:
+        path: /usr/bin/lynis
+      register: lynis_symlink
+
+    - name: Verify | Assert lynis layout
+      ansible.builtin.assert:
+        that:
+          - lynis_checkout.stat.exists
+          - lynis_checkout.stat.isdir
+          - lynis_binary.stat.exists
+          - lynis_binary.stat.isexec
+          - lynis_symlink.stat.exists
+          - lynis_symlink.stat.islnk
+        fail_msg: "lynis is not installed at /usr/local/lynis (binary or /usr/bin/lynis symlink missing)"
+        success_msg: "lynis layout is present"
+
+    - name: Verify | Report installed lynis version
+      ansible.builtin.command: /usr/local/lynis/lynis --version
+      register: lynis_version_report
+      changed_when: false
+      failed_when: false
+
+    - name: Verify | Assert lynis version matches pinned release
+      ansible.builtin.assert:
+        that:
+          - expected_lynis_version in lynis_version_report.stdout or expected_lynis_version in lynis_version_report.stderr
+        fail_msg: >-
+          lynis --version reported
+          '{{ lynis_version_report.stdout ~ lynis_version_report.stderr | trim }}',
+          expected '{{ expected_lynis_version }}'
+        success_msg: "lynis version {{ expected_lynis_version }} is installed"
+      vars:
+        expected_lynis_version: "{{ lynis_version | default('2.7.5') }}"

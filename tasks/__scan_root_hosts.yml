@@ -1,29 +1,43 @@
 ---
-  - name: Scan Hosts | Make sure the known hosts file exists 1/2
-    file: path="/root/.ssh" state=directory
-    become: true
+- name: Scan Hosts | Make sure the known hosts file exists 1/2
+  ansible.builtin.file:
+    path: "/root/.ssh"
+    state: directory
+    mode: "0700"
+  become: true
 
-  - name: Scan Hosts | Make sure the known hosts file exists 2/2
-    file: path="/root/.ssh/known_hosts" state=touch
-    become: true
+- name: Scan Hosts | Make sure the known hosts file exists 2/2
+  ansible.builtin.file:
+    path: "/root/.ssh/known_hosts"
+    state: touch
+    mode: "0600"
+  become: true
+  # state:touch reports changed on every run (mtime); existence is all we need.
+  changed_when: false
 
+- name: Check host name availability
+  ansible.builtin.command:
+    cmd: "ssh-keygen -f /root/.ssh/known_hosts -F {{ item }}"
+  loop: "{{ ssh_known_hosts | default([]) }}"
+  when: ssh_known_hosts is defined
+  become: true
+  register: ssh_known_host_results
+  # ssh-keygen -F exits 1 when the host is not yet in known_hosts — that is
+  # the expected signal for the scan task below, not a failure.
+  ignore_errors: true
+  changed_when: false
 
-  - name: Check host name availability
-    shell: "ssh-keygen -f /root/.ssh/known_hosts -F {{ item }}"
-    with_items: "{{ ssh_known_hosts | default([]) }}"
-    when: ssh_known_hosts is defined
-    become: true
-    register: ssh_known_host_results
-    ignore_errors: yes
-    tags:
-      - skip_ansible_lint
+- name: Scan the public key
+  ansible.builtin.shell: "ssh-keyscan -H -T 10 {{ item.item }} >> /root/.ssh/known_hosts"
+  loop: "{{ ssh_known_host_results.results }}"
+  when: item.stdout | length == 0
+  become: true
+  changed_when: true
 
-  - name: Scan the public key
-    shell: "ssh-keyscan -H -T 10 {{ item.item }} >> /root/.ssh/known_hosts"
-    with_items: "{{ ssh_known_host_results.results }}"
-    when: item.stdout | length == 0
-    become: true
-
-  - name: Set the security
-    file: path="/root/.ssh/known_hosts" owner="root" group="root" mode=0600
-    become: true
+- name: Set the security
+  ansible.builtin.file:
+    path: "/root/.ssh/known_hosts"
+    owner: "root"
+    group: "root"
+    mode: "0600"
+  become: true

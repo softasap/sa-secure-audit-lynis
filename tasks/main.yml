@@ -1,7 +1,9 @@
 ---
 # tasks file for sa-secure-audit-lynis
 
-  - include_tasks: tasks_git.yml
-    when: option_install_git
+- name: GIT | Optionally install git
+  ansible.builtin.include_tasks: tasks_git.yml
+  when: option_install_git | bool
 
-  - include_tasks: tasks_lynis.yml
+- name: LYNIS | Install lynis
+  ansible.builtin.include_tasks: tasks_lynis.yml

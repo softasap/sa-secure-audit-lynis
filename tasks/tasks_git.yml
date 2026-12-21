@@ -1,15 +1,30 @@
 ---
-  - name: GIT | Install modern git ppa repo
-    apt_repository: repo='ppa:git-core/ppa'
-    become: yes
-    tags:
-      - git
+# The git-core PPA is an Ubuntu-only source; on Debian the distro git is used.
+- name: GIT | Install ppa management dependencies
+  ansible.builtin.apt:
+    pkg: python3-software-properties
+    state: present
+  become: true
+  when: ansible_distribution == 'Ubuntu'
+  tags:
+    - git
 
-  - name: GIT | Install package
-    apt: pkg="git" state="present"
-    become: yes
-    retries: 3
-    register: git_result
-    until: not git_result.failed
-    tags:
-      - git
+- name: GIT | Install modern git ppa repo
+  ansible.builtin.apt_repository:
+    repo: ppa:git-core/ppa
+    mode: "0644"
+  become: true
+  when: ansible_distribution == 'Ubuntu'
+  tags:
+    - git
+
+- name: GIT | Install package
+  ansible.builtin.apt:
+    pkg: "git"
+    state: "present"
+  become: true
+  retries: 3
+  register: git_result
+  until: not git_result.failed
+  tags:
+    - git
