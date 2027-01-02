@@ -1,6 +1,6 @@
 sa-secure-audit-lynis
 =====================
-[![Build Status](https://travis-ci.org/softasap/sa-secure-audit-lynis.svg?branch=master)](https://travis-ci.org/softasap/sa-secure-audit-lynis)
+[![Build Status](https://github.com/softasap/sa-secure-audit-lynis/workflows/CI/badge.svg?event=push)](https://github.com/softasap/sa-secure-audit-lynis/actions?query=workflow%3ACI)
 
 Lynis is a security auditing tool for UNIX derivatives. Open source software, part of CISOfy's Lynis Enterprise product.  Assists with compliance testing (HIPAA/ISO27001/PCI DSS) and system hardening. Agentless.
 
